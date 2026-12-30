@@ -1,6 +1,6 @@
 # WeRead Insight · 微信读书年度阅读人格
 
-一个 Claude Code Skill：读取你微信读书里的阅读统计、划线与想法，先给你的阅读人格起个名字，再用你自己的笔记一条条证明它——最后生成一份可滚动阅读的互动式单文件 HTML 年报。
+一个 Agent Skill——Claude Code、Codex、DeepSeek harness、WorkBuddy 或任何能读文件、跑命令的 Agent 都能用。读取你微信读书里的阅读统计、划线与想法，先给你的阅读人格起个名字，再用你自己的笔记一条条证明它——最后生成一份可滚动阅读的互动式单文件 HTML 年报。
 
 不是数据仪表盘。是「这一年，你是一个什么样的读者」的答案。
 
@@ -35,15 +35,23 @@
 
 ## 安装
 
-需要：Claude Code、Python 3.10+（只依赖标准库，零第三方依赖）。
+需要：一个能执行命令的 Agent（Claude Code / Codex / DeepSeek harness / WorkBuddy 等），加上 Python 3.10+（只依赖标准库，零第三方依赖，没有 Claude 专属工具依赖，不需要 MCP）。
 
-把整个 `weread-insight` 文件夹复制到以下任一位置：
+这个 Skill 就是一组纯文件：`SKILL.md`（指令）+ `scripts/`（只用标准库的 Python）。任何能读文件、跑 `python` 的 Agent 都能执行。
+
+**Claude Code**：把整个 `weread-insight` 文件夹复制到以下任一位置，重启后输入 `/weread-insight`：
 
 - Windows 用户级：`%USERPROFILE%\.claude\skills\weread-insight\`
 - macOS/Linux 用户级：`~/.claude/skills/weread-insight/`
 - 项目级：项目内 `.claude/skills/weread-insight/`
 
-安装后重启 Claude Code，输入 `/weread-insight` 或直接说「生成我的微信读书年度阅读人格报告」。
+**其他 Agent（Codex / DeepSeek harness / WorkBuddy 等）**：把文件夹放在任意位置，按各自的 skills / 指令目录约定接入；或者用最通用的方式——直接对 Agent 说：
+
+```text
+读 weread-insight/SKILL.md，按里面的流程生成我的微信读书年度阅读人格报告
+```
+
+Agent 读完 SKILL.md 后按同样流程走：跑 `scripts/collect_weread.py` 采集 → 自己完成思想分析写 `analysis.json` → 跑 `scripts/build_report.py` 生成 HTML。
 
 ## 配置微信读书 API Key
 
@@ -69,7 +77,7 @@ macOS / Linux：
 export WEREAD_API_KEY="wrk-你的密钥"
 ```
 
-长期配置后重新打开终端和 Claude Code。
+长期配置后重新打开终端（和你的 Agent）。
 
 ## 运行
 
@@ -94,7 +102,7 @@ export WEREAD_API_KEY="wrk-你的密钥"
 
 ```text
 weread-insight/
-├── SKILL.md                     # 技能主文档：Claude 执行流程与分析规则
+├── SKILL.md                     # 技能主文档：Agent 执行流程与分析规则
 ├── references/
 │   ├── analysis-schema.json     # analysis.json 的字段定义（人格/矛盾/语言指纹/未来信…）
 │   └── api-contract.md          # 微信读书 Agent Gateway 接口契约（核对日期 2026-12-30）

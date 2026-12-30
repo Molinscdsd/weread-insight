@@ -66,7 +66,7 @@ class WeReadClient:
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "weread-insight-claude-skill/1.0",
+                "User-Agent": "weread-insight-skill/1.0",
             },
             method="POST",
         )
@@ -641,7 +641,7 @@ def main() -> int:
     }
     json_write(output_dir / "collection.json", collection)
 
-    # Create compact, year-filtered batches for Claude's semantic analysis.
+    # Create compact, year-filtered batches for the agent's semantic analysis.
     batch_dir = output_dir / "analysis_batches"
     batch_dir.mkdir(exist_ok=True)
     selected = set(selected_years)

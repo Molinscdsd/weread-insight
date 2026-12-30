@@ -60,7 +60,7 @@ python "<本 Skill 目录>\scripts\collect_weread.py" --output-dir "$env:TEMP\we
 
 采集器输出的 `selected_years` 是建议范围；如数据边界显示其中某年只有零星统计、缺乏表达，应收窄结论并在报告中说明。
 
-### 4. 思想分析（由 Claude 完成）
+### 4. 思想分析（由 Agent / 模型完成）
 
 完整读取 `collection.json`、`manifest.json` 和所有选定年份对应的 `analysis_batches/*.json`。笔记量较大时逐批处理，先形成按年摘要与证据索引，再进行跨年综合；不要只抽样几条笔记就声称分析了全部数据。
 
