@@ -172,6 +172,29 @@ class CollectorTests(unittest.TestCase):
         self.assertTrue(meta["b1"]["cover_data"].startswith("data:image/jpeg;base64,"))
         self.assertNotIn("cover_data", meta["b2"])
 
+    def test_cover_targets_follow_display_priority(self):
+        annual = {"2025": {
+            "readLongest": [{"book": {"bookId": "top1"}}],
+            "shareInfo": {"hadReadingBookIds": ["un1", "nb1"]},
+        }}
+        notebooks = [
+            {"bookId": "nb1", "reviewCount": 5, "noteCount": 1},
+            {"bookId": "nb2", "reviewCount": 1, "noteCount": 1},
+        ]
+        notes = [
+            {"book_id": "sil1", "kind": "highlight"},
+            {"book_id": "sil1", "kind": "highlight"},
+            {"book_id": "nb1", "kind": "highlight"},
+            {"book_id": "nb1", "kind": "thought_on_highlight"},
+        ]
+        targets = cw.collect_cover_targets(annual, [2025], notebooks, notes)
+        # 年度排行 → 喧哗区（按笔记数排的笔记本）→ 沉默区 → 无痕之书
+        self.assertLess(targets.index("top1"), targets.index("nb1"))
+        self.assertLess(targets.index("nb1"), targets.index("sil1"))
+        self.assertLess(targets.index("sil1"), targets.index("un1"))
+        self.assertEqual(targets.count("nb1"), 1)
+        self.assertIn("nb2", targets)
+
     def test_year_selection_prefers_two_recent_years(self):
         annual = {str(y): {"totalReadTime": 1800, "readDays": 1} for y in (2024, 2025, 2026)}
         notes = []

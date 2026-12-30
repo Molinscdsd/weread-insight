@@ -457,11 +457,55 @@ def cover_data_uri(url: str, timeout: int = 20, max_bytes: int = 120_000) -> str
     return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
 
 
+def collect_cover_targets(
+    annual: dict[str, dict[str, Any]],
+    selected_years: list[int],
+    notebooks: list[dict[str, Any]],
+    notes: list[dict[str, Any]],
+) -> list[str]:
+    """Books actually displayed with covers, in priority order:
+    1) annual top reads  2) most-annotated notebooks (喧哗区)  3) silent books (划线多想法少)
+    4) books read with no notes at all (无痕之书)."""
+    targets: list[str] = []
+    for year in selected_years:
+        stat = annual.get(str(year), {})
+        for row in (stat.get("readLongest") or []):
+            if isinstance(row, dict):
+                row_book = row.get("book") if isinstance(row.get("book"), dict) else {}
+                row_id = str(row_book.get("bookId") or "")
+                if row_id:
+                    targets.append(row_id)
+    ranked = sorted(notebooks, key=lambda b: -(as_int(b.get("reviewCount")) + as_int(b.get("noteCount"))))
+    notebook_ids = {str(b.get("bookId") or b.get("bookid") or "") for b in notebooks if isinstance(b, dict)}
+    targets.extend(str(b.get("bookId") or b.get("bookid") or "") for b in ranked if isinstance(b, dict))
+    hl_counts: dict[str, int] = {}
+    thought_counts: dict[str, int] = {}
+    for n in notes:
+        bid = str(n.get("book_id") or "")
+        if not bid:
+            continue
+        if n.get("kind") == "highlight":
+            hl_counts[bid] = hl_counts.get(bid, 0) + 1
+        else:
+            thought_counts[bid] = thought_counts.get(bid, 0) + 1
+    silent_ids = sorted((bid for bid, c in hl_counts.items() if c >= 2 and not thought_counts.get(bid)),
+                        key=lambda b: -hl_counts[b])
+    targets.extend(silent_ids)
+    for year in selected_years:
+        stat = annual.get(str(year), {})
+        share = stat.get("shareInfo") if isinstance(stat.get("shareInfo"), dict) else {}
+        for bid in (share.get("hadReadingBookIds") or []):
+            bid = str(bid)
+            if bid and bid not in notebook_ids:
+                targets.append(bid)
+    return list(dict.fromkeys(x for x in targets if x))
+
+
 def embed_covers(
     client: WeReadClient,
     book_meta: dict[str, dict[str, Any]],
     priority_ids: list[str],
-    max_covers: int = 24,
+    max_covers: int = 40,
     max_total_chars: int = 1_200_000,
 ) -> int:
     """Embed cover images (as data URIs) for the most important books so the HTML stays offline-readable."""
@@ -540,7 +584,7 @@ def main() -> int:
     parser.add_argument("--pause", type=float, default=0.18, help="请求间隔秒数，默认 0.18")
     parser.add_argument("--max-book-info", type=int, default=300, help="最多补充查询多少个年度普通内容详情，默认 300")
     parser.add_argument("--max-album-info", type=int, default=100, help="最多补充查询多少个年度有声专辑详情，默认 100")
-    parser.add_argument("--max-covers", type=int, default=24, help="最多内嵌多少本书的封面（base64），默认 24，0 表示不下载")
+    parser.add_argument("--max-covers", type=int, default=40, help="最多内嵌多少本书的封面（base64），默认 40，0 表示不下载")
     args = parser.parse_args()
 
     api_key = os.environ.get("WEREAD_API_KEY", "").strip()
@@ -582,20 +626,9 @@ def main() -> int:
     else:
         selection["selected_years"] = selected_years
 
-    # Embed book covers (base64 data URIs) for the most important books, so the
-    # single-file HTML can show real covers offline.
-    cover_targets: list[str] = []
-    for year in selected_years:
-        stat = annual.get(str(year), {})
-        for row in (stat.get("readLongest") or []):
-            if isinstance(row, dict):
-                row_book = row.get("book") if isinstance(row.get("book"), dict) else {}
-                row_id = str(row_book.get("bookId") or "")
-                if row_id:
-                    cover_targets.append(row_id)
-    ranked_notebooks = sorted(notebooks, key=lambda b: -(as_int(b.get("reviewCount")) + as_int(b.get("noteCount"))))
-    cover_targets.extend(str(b.get("bookId") or b.get("bookid") or "") for b in ranked_notebooks if isinstance(b, dict))
-    cover_targets = list(dict.fromkeys(x for x in cover_targets if x))
+    # Embed book covers (base64 data URIs) for the books the report will display,
+    # so the single-file HTML can show real covers offline.
+    cover_targets = collect_cover_targets(annual, selected_years, notebooks, notes)
     covers_embedded = embed_covers(client, book_meta, cover_targets, max_covers=max(0, args.max_covers)) if args.max_covers > 0 else 0
 
     # Keep all content in the temporary collection for cross-year analysis;
