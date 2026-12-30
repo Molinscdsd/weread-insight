@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WeRead Insight Analysis",
+  "type": "object",
+  "required": ["personality", "contradictions", "future_letter", "voice_fingerprint", "signature_quote", "title", "subtitle", "executive_summary", "narrative_sections", "themes", "timeline", "claims", "quotes", "next_questions", "limitations"],
+  "properties": {
+    "personality": {
+      "type": "object",
+      "description": "阅读人格：先给结论，再给证据。必须从个人表达里长出来，不能套模板。",
+      "required": ["primary_label", "tagline", "summary", "keywords"],
+      "properties": {
+        "primary_label": {"type": "string", "description": "主标签，4-6 个字，如「古典现实派」。要能一眼看出是读过这些笔记的人才起得出的名字。"},
+        "tagline": {"type": "string", "description": "副标签金句，一句话点出这种人格的核心张力，如「一边想通透，一边不肯天真」。"},
+        "summary": {"type": "string", "description": "60-150 字：为什么是这个阅读人格。引用具体书名与个人表达，不写「读了很多 X 所以重视 Y」式通用结论。"},
+        "keywords": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["word", "note", "evidence_ids"],
+            "properties": {
+              "word": {"type": "string", "description": "关键词 4-6 字，如「古为今用」"},
+              "note": {"type": "string", "description": "1-2 句解释这个关键词从哪些阅读行为里看出来"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}, "description": "支撑该关键词的 evidence_id，至少 1 条"}
+            }
+          }
+        },
+        "keyword_decoys": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {"type": "string"},
+          "description": "3-4 个干扰词：看着像可能的阅读人格关键词、但其实不是——用于开场猜谜。要有迷惑性，也不能等于真实关键词。"
+        }
+      }
+    },
+    "voice_fingerprint": {
+      "type": "object",
+      "description": "语言指纹：只从用户自己写下的表达里找（不能拿书里的词）。builder 会在全部个人表达里统计每个词/短语的出现次数。",
+      "required": ["top_words", "catchphrases"],
+      "properties": {
+        "top_words": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 8,
+          "items": {"type": "object", "required": ["word", "note"], "properties": {"word": {"type": "string"},
+            "note": {"type": "string", "description": "一句说明这个高频词透露了什么"}}}
+        },
+        "catchphrases": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {"type": "object", "required": ["phrase", "note", "evidence_ids"], "properties": {
+            "phrase": {"type": "string", "description": "口头禅原样摘取，如「说白了」"},
+            "note": {"type": "string"},
+            "evidence_ids": {"type": "array", "items": {"type": "string"}}}}
+        },
+        "sentence_patterns": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {"type": "object", "required": ["pattern", "note"], "properties": {"pattern": {"type": "string"}, "note": {"type": "string"}}}
+        },
+        "metaphors": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {"type": "object", "required": ["image", "note"], "properties": {"image": {"type": "string"}, "note": {"type": "string"}}}
+        }
+      }
+    },
+    "signature_quote": {
+      "type": "object",
+      "description": "两条签名句：最像你的一条（典型口吻+典型主题）与最不像你的一条（意外的表达）。都要引用 evidence_id。",
+      "required": ["most_like_you", "most_unexpected"],
+      "properties": {
+        "most_like_you": {"type": "object", "required": ["evidence_id", "reason"], "properties": {"evidence_id": {"type": "string"}, "reason": {"type": "string"}}},
+        "most_unexpected": {"type": "object", "required": ["evidence_id", "reason"], "properties": {"evidence_id": {"type": "string"}, "reason": {"type": "string"}}}
+      }
+    },
+    "book_debates": {
+      "type": "array",
+      "description": "1-2 组「书与书的辩论」：两本立场对立的书，两侧引用用户分别写在这两本书下的想法（A 级证据），verdict 说你站在哪边（或两边都站了）。",
+      "items": {
+        "type": "object",
+        "required": ["title", "book_a", "book_b"],
+        "properties": {
+          "title": {"type": "string"},
+          "book_a": {"type": "object", "required": ["title", "claim", "evidence_ids"], "properties": {"title": {"type": "string"}, "claim": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}},
+          "book_b": {"type": "object", "required": ["title", "claim", "evidence_ids"], "properties": {"title": {"type": "string"}, "claim": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}},
+          "verdict": {"type": "string"}
+        }
+      }
+    },
+    "silence_and_noise": {
+      "type": "object",
+      "description": "对「沉默区」（划线多但一句没写）与「喧哗区」（想法写得最多）的解读。具体书目由 builder 统计并展示，这里写解读文字。",
+      "properties": {
+        "silent_comment": {"type": "string", "description": "为什么这些书只划线不说话——同意？没想好？还是不值一说？"},
+        "loud_comment": {"type": "string", "description": "写得最多的书为什么让你忍不住开口"}
+      }
+    },
+    "evolution": {
+      "type": "object",
+      "description": "人格迁移：分析区间覆盖多个年度时必填。per_year 每年一个标签，shift 讲从哪到哪的迁移。",
+      "properties": {
+        "per_year": {
+          "type": "array",
+          "items": {"type": "object", "required": ["year", "label", "note"], "properties": {"year": {"type": "integer"}, "label": {"type": "string"}, "note": {"type": "string"}}}
+        },
+        "shift": {"type": "string"}
+      }
+    },
+    "contradictions": {
+      "type": "array",
+      "description": "1-3 组并存的相反观点或拉扯。两侧都必须是用户自己的表达（A 级证据），不能拿书里的观点充当任一侧。",
+      "items": {
+        "type": "object",
+        "required": ["title", "left", "right", "spark"],
+        "properties": {
+          "title": {"type": "string", "description": "这对矛盾的名字，如「想通透 vs 不肯天真」"},
+          "left": {
+            "type": "object",
+            "required": ["label", "statement", "evidence_ids"],
+            "properties": {
+              "label": {"type": "string", "description": "这一侧的观点标签，4-8 字"},
+              "statement": {"type": "string", "description": "这一侧说了什么，引用原话"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "right": {
+            "type": "object",
+            "required": ["label", "statement", "evidence_ids"],
+            "properties": {
+              "label": {"type": "string"},
+              "statement": {"type": "string"},
+              "evidence_ids": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "spark": {"type": "string", "description": "两侧交汇处的张力或尚未解决的问题；不许和稀泥，不要强行写成成长故事。"}
+        }
+      }
+    },
+    "theme_links": {
+      "type": "array",
+      "description": "主题之间的真实联系（来自跨书阅读）。from/to 必须与 themes[].name 完全一致；缺省时思想地图把所有主题连向中心节点。",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "relation": {"type": "string", "description": "一句话说明两主题的关系"}
+        }
+      }
+    },
+    "future_letter": {
+      "type": "object",
+      "description": "写给未来的自己。属于推测性文字，措辞必须保留不确定性，不写成预言。",
+      "required": ["one_line", "untraveled_path", "blind_spot"],
+      "properties": {
+        "one_line": {"type": "string", "description": "给这一年的一句话总结"},
+        "untraveled_path": {"type": "string", "description": "一条你没有走的路 / 想读而未读、刻意绕开的方向"},
+        "blind_spot": {"type": "string", "description": "如果继续这样读下去可能错过的隐患或盲区"}
+      }
+    },
+    "title": {"type": "string", "description": "回退标题：仅当 personality 缺失时用于封面"},
+    "subtitle": {"type": "string"},
+    "executive_summary": {"type": "string", "description": "用简洁但有判断力的文字概括分析区间的思想变化；证据不足时必须明确。"},
+    "narrative_sections": {"type": "array", "items": {"type": "object", "required": ["title", "body"], "properties": {"title": {"type": "string"}, "body": {"type": "string"}, "bullets": {"type": "array", "items": {"type": "string"}}}}},
+    "themes": {
+      "type": "array",
+      "description": "4-7 个主题，将是思想地图的节点。name 要简洁（2-6 字）。",
+      "items": {"type": "object", "required": ["name", "description", "evidence_ids"], "properties": {"name": {"type": "string"}, "description": {"type": "string"}, "period": {"type": "string"}, "years": {"type": "array", "items": {"type": "integer"}}, "strength": {"type": "number", "minimum": 0, "maximum": 1}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}}
+    },
+    "timeline": {
+      "type": "array",
+      "description": "4-8 个关键转折或阶段，供「时间漂移」板块用。",
+      "items": {"type": "object", "required": ["title", "description", "evidence_ids"], "properties": {"date": {"type": "string"}, "period": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}}
+    },
+    "claims": {"type": "array", "items": {"type": "object", "required": ["title", "statement", "evidence_ids"], "properties": {"title": {"type": "string"}, "statement": {"type": "string"}, "confidence": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}, "counter_evidence_ids": {"type": "array", "items": {"type": "string"}}, "caveat": {"type": "string"}}}},
+    "quotes": {
+      "type": "array",
+      "description": "从全部个人表达中挑 8-10 条最有代表性的，配一句解读。",
+      "items": {"type": "object", "required": ["evidence_id"], "properties": {"evidence_id": {"type": "string"}, "interpretation": {"type": "string"}}}
+    },
+    "next_questions": {"type": "array", "items": {"type": "string"}},
+    "next_year_focus": {"type": "array", "items": {"type": "string"}},
+    "limitations": {"type": "array", "items": {"type": "string"}, "description": "必须说明导出条数与笔记本概览统计（reviewCount/noteCount）的口径差异。"}
+  }
+}
